@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zingbus · Corridor Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#F7F6F2;--surface:#FFFFFF;--surface2:#F1F0EB;--surface3:#E8E6DF;
+  --ink:#111008;--ink2:#5A5850;--ink3:#A8A69E;
+  --green:#156940;--green-lt:#E6F5ED;--green-mid:#4CAF7D;
+  --amber:#7B4200;--amber-lt:#FEF0DC;--amber-mid:#F59E0B;
+  --red:#7A1515;--red-lt:#FDEAEA;--red-mid:#EF4444;
+  --blue:#1347A0;--blue-lt:#EEF3FD;
+  --bd:#E3E1D9;--bd-strong:#C9C7BF;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Plus Jakarta Sans',sans-serif;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08),0 2px 4px rgba(0,0,0,.04);
+  --shadow-lg:0 8px 24px rgba(0,0,0,.10),0 4px 8px rgba(0,0,0,.05);
+}
+
+/* ── BASE ── */
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;min-height:100vh;-webkit-font-smoothing:antialiased}
+*:focus-visible{outline:2px solid var(--green);outline-offset:2px;border-radius:4px}
+::selection{background:var(--green-lt);color:var(--green)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+
+/* ── HEADER ── */
+header{
+  display:flex;align-items:center;gap:16px;padding:0 32px;height:54px;
+  background:var(--surface);border-bottom:1px solid var(--bd);
+  position:sticky;top:0;z-index:100;
+  box-shadow:var(--shadow-sm);
+}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand-mark{width:28px;height:28px;background:var(--ink);border-radius:6px;display:grid;place-items:center}
+.brand-mark svg{fill:white;width:14px;height:14px}
+.brand-name{font-weight:700;font-size:15px;letter-spacing:-.4px}
+.brand-slash{color:var(--ink3);font-weight:400}
+.header-right{display:flex;align-items:center;gap:12px}
+.date-wrap{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--bd);border-radius:8px;padding:5px 10px}
+.date-lbl{font-size:11px;color:var(--ink3);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+input[type=date]{border:none;background:transparent;font-family:var(--sans);font-size:13px;font-weight:500;color:var(--ink);outline:none;cursor:pointer}
+.refresh-badge{font-size:11px;color:var(--ink3);background:var(--surface2);border:1px solid var(--bd);border-radius:20px;padding:4px 10px}
+
+/* ── KPI STRIP ── */
+.kpi-strip{background:var(--surface);border-bottom:1px solid var(--bd);display:grid;grid-template-columns:repeat(7,1fr)}
+.ksc{padding:14px 20px;border-right:1px solid var(--bd);transition:background .1s}
+.ksc:last-child{border-right:none}
+.ksc:hover{background:var(--surface2)}
+.ksl{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;font-weight:700;margin-bottom:5px}
+.ksv{font-family:var(--mono);font-size:22px;font-weight:500;letter-spacing:-1.5px;line-height:1;color:var(--ink)}
+.ksv.g{color:var(--green)}
+.ksv.a{color:var(--amber)}
+.kss{font-size:11px;color:var(--ink3);margin-top:3px}
+.kss b{color:var(--ink2);font-weight:500}
+
+/* ── INSIGHT STRIP ── */
+.insight-strip{
+  background:var(--ink);color:white;
+  display:flex;gap:0;overflow-x:auto;
+  scrollbar-width:none;
+}
+.insight-strip::-webkit-scrollbar{display:none}
+.insight{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 20px;border-right:1px solid rgba(255,255,255,.1);
+  white-space:nowrap;flex-shrink:0;font-size:12px;font-weight:500;
+  cursor:pointer;transition:background .1s;
+}
+.insight:hover{background:rgba(255,255,255,.06)}
+.insight:last-child{border-right:none}
+.ins-icon{font-size:14px;flex-shrink:0}
+.ins-label{color:rgba(255,255,255,.5);font-size:11px;margin-right:2px}
+.ins-val{color:white}
+.ins-val.up{color:#4CAF7D}
+.ins-val.dn{color:#F87171}
+
+/* ── PAGE ── */
+.page{max-width:1360px;margin:0 auto;padding:20px 32px 40px}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.filter-chips{display:flex;gap:4px}
+.chip{
+  padding:5px 14px;border-radius:20px;font-size:12px;font-weight:600;
+  cursor:pointer;border:1.5px solid var(--bd);background:var(--surface);
+  color:var(--ink2);transition:all .12s;user-select:none;
+}
+.chip:hover{border-color:var(--bd-strong);color:var(--ink)}
+.chip.on{background:var(--ink);color:white;border-color:var(--ink)}
+.chip.on-s{background:var(--green-lt);color:var(--green);border-color:var(--green)}
+.chip.on-m{background:var(--amber-lt);color:var(--amber);border-color:var(--amber)}
+.chip.on-t{background:var(--red-lt);color:var(--red);border-color:var(--red)}
+/* sort bar - lives above table, separated from data */
+.sort-bar{
+  display:flex;align-items:center;
+  background:var(--surface2);border:1px solid var(--bd);
+  border-radius:10px 10px 0 0;border-bottom:none;
+  overflow-x:auto;scrollbar-width:none;
+}
+.sort-bar::-webkit-scrollbar{display:none}
+.sort-col{
+  padding:9px 14px;text-align:right;font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);
+  white-space:nowrap;cursor:pointer;user-select:none;transition:all .1s;
+  flex-shrink:0;border-right:1px solid var(--bd);
+}
+.sort-col:first-child{text-align:left;cursor:default;padding-left:20px;min-width:220px;flex:1}
+.sort-col:last-child{border-right:none}
+.sort-col.sorted{color:var(--ink);background:rgba(0,0,0,.03)}
+.sort-col:hover:not(:first-child){color:var(--ink2);background:rgba(0,0,0,.02)}
+.sort-col .sa{font-size:9px;margin-left:2px;opacity:.6}
+.sort-col.sorted .sa{opacity:1}
+/* table with sort bar above gets joined border radius */
+.table-wrap-inner{
+  background:var(--surface);border:1px solid var(--bd);
+  border-top:none;border-radius:0 0 12px 12px;overflow:hidden;
+  box-shadow:0 4px 12px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.03);
+}
+/* autocomplete dropdown */
+.search-wrap{margin-left:auto;position:relative}
+.search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--ink3);fill:none;stroke-width:2}
+#searchInput{
+  padding:6px 12px 6px 32px;border:1px solid var(--bd);border-radius:8px;
+  background:var(--surface);font-family:var(--sans);font-size:13px;
+  color:var(--ink);outline:none;width:240px;transition:border-color .12s,width .2s;
+}
+#searchInput:focus{border-color:var(--bd-strong);width:280px}
+.ac-dropdown{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;
+  background:var(--surface);border:1px solid var(--bd);border-radius:10px;
+  box-shadow:var(--shadow-md);z-index:300;overflow:hidden;display:none;
+  max-height:280px;overflow-y:auto;
+}
+.ac-dropdown.open{display:block}
+.ac-item{
+  padding:9px 14px;font-size:13px;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;transition:background .08s;border-bottom:1px solid var(--bd);
+}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.focused{background:var(--surface2)}
+.ac-item-name{font-weight:500;flex:1}
+.ac-item-name mark{background:transparent;color:var(--green);font-weight:700}
+.ac-item-tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;flex-shrink:0}
+.ac-empty{padding:12px 14px;font-size:12px;color:var(--ink3);text-align:center}
+
+/* ── TABLE ── */
+.table-wrap{background:var(--surface);border:1px solid var(--bd);border-radius:12px;overflow:hidden;box-shadow:var(--shadow-sm)}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface2);border-bottom:1.5px solid var(--bd)}
+th{
+  padding:9px 14px;text-align:right;font-size:10px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);
+  white-space:nowrap;cursor:pointer;user-select:none;transition:all .1s;
+}
+th:first-child{text-align:left;cursor:default;padding-left:20px;width:200px}
+th:nth-child(2){padding-left:20px}
+th.sorted{color:var(--ink);background:rgba(0,0,0,.03)}
+th:hover:not(:first-child){color:var(--ink2)}
+tbody tr{
+  border-bottom:1px solid var(--bd);cursor:pointer;
+  transition:background .08s,box-shadow .12s;
+  position:relative;
+}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover td{background:var(--surface2)}
+tbody tr.sel td{background:#EDF7F2}
+tbody tr.sel{box-shadow:inset 0 0 0 1.5px var(--green)}
+td{padding:12px 14px;text-align:right;font-size:13px;vertical-align:middle;background:var(--surface);transition:background .08s}
+td:first-child{text-align:left;font-weight:600;font-size:13px;padding-left:0}
+/* health strip on left */
+.row-name-wrap{display:flex;align-items:center;gap:0}
+.health-strip{width:3px;height:36px;flex-shrink:0;border-radius:0 2px 2px 0;margin-right:14px}
+.rn{display:flex;align-items:center;gap:6px}
+.sel-arrow{color:var(--green);font-size:10px;display:none}
+tr.sel .sel-arrow{display:inline}
+
+/* delta badges */
+.delta{font-family:var(--mono);font-size:10px;font-weight:500;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.delta.up{background:var(--green-lt);color:var(--green)}
+.delta.dn{background:var(--red-lt);color:var(--red)}
+.delta.nc{background:var(--surface2);color:var(--ink3)}
+
+/* mono nums */
+.mn{font-family:var(--mono);font-size:12px}
+.mnd{font-family:var(--mono);font-size:12px;color:var(--ink3)}
+
+/* health tag */
+.htag{display:inline-flex;padding:2px 7px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+.hs{background:var(--green-lt);color:var(--green)}
+.hm{background:var(--amber-lt);color:var(--amber)}
+.ht{background:var(--red-lt);color:var(--red)}
+
+/* opportunity score */
+.opp{font-family:var(--mono);font-size:12px;font-weight:500;padding:2px 6px;border-radius:4px}
+.opp-hi{background:#FEF0DC;color:#7B4200}
+.opp-md{background:#F1F0EB;color:#5A5850}
+.opp-lo{color:var(--ink3)}
+
+/* tooltip */
+[data-tip]{position:relative}
+[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);right:0;
+  background:var(--ink);color:white;font-size:11px;line-height:1.4;
+  padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:200;
+  max-width:220px;white-space:normal;text-align:left;
+  box-shadow:var(--shadow-md);pointer-events:none;
+}
+[data-tip]:hover::before{
+  content:'';position:absolute;bottom:calc(100% + 1px);right:14px;
+  border:5px solid transparent;border-top-color:var(--ink);z-index:200;pointer-events:none;
+}
+
+/* ── INLINE DETAIL ROW ── */
+tr.detail-row td{padding:0;border-bottom:1.5px solid var(--green);background:var(--surface)}
+tr.detail-row td > div{
+  overflow:hidden;
+  max-height:0;
+  transition:max-height .32s cubic-bezier(.4,0,.2,1);
+}
+tr.detail-row.open td > div{max-height:900px}
+/* ensure selected row + expansion never hide behind sticky header (54px header + 38px thead = 92px) */
+tbody tr.sel{scroll-margin-top:96px}
+tr.detail-row{scroll-margin-top:96px}
+.dp{
+  background:var(--surface);border-top:2px solid var(--green);
+  box-shadow:inset 0 -4px 12px rgba(0,0,0,.04);
+}
+.dph{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  padding:16px 24px;border-bottom:1px solid var(--bd);background:var(--surface2);
+}
+.dp-left{display:flex;align-items:center;gap:14px}
+.dp-hstrip{width:4px;height:44px;border-radius:2px;flex-shrink:0}
+.dpt{font-size:18px;font-weight:700;letter-spacing:-.4px}
+.dps{font-size:12px;color:var(--ink3);margin-top:3px;display:flex;align-items:center;gap:8px}
+.dcl{
+  background:none;border:1px solid var(--bd);border-radius:7px;
+  padding:5px 14px;font-size:12px;font-family:var(--sans);font-weight:600;
+  cursor:pointer;color:var(--ink2);transition:all .12s;display:flex;align-items:center;gap:5px;
+}
+.dcl:hover{border-color:var(--ink);color:var(--ink);background:var(--surface2)}
+.dpb{padding:20px 24px;display:flex;flex-direction:column;gap:20px}
+.krow{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.kpi{background:var(--surface2);border-radius:8px;padding:13px 15px;transition:background .1s}
+.kpi:hover{background:var(--surface3)}
+.kl{font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);font-weight:700;margin-bottom:5px}
+.kv{font-family:var(--mono);font-size:20px;font-weight:500;letter-spacing:-1px;line-height:1}
+.kv.g{color:var(--green)}
+.ks{font-size:10px;color:var(--ink3);margin-top:3px}
+/* action box */
+.action-box{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:14px 16px;border-radius:10px;
+  border-left:3px solid;font-size:13px;line-height:1.55;
+}
+.action-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.action-title{font-weight:700;font-size:13px;margin-bottom:4px}
+.action-body{font-size:12px;color:var(--ink2);line-height:1.5}
+/* health insight */
+.health-insight{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:12px 14px;border-radius:8px;font-size:12px;line-height:1.5;border-left:3px solid;
+}
+.hi-icon{font-size:14px;flex-shrink:0}
+/* chart section */
+.chart-section-label{font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px}
+.ch{position:relative;height:220px;width:100%}
+
+/* ── MOBILE CARDS ── */
+.mobile-cards{display:none}
+.mob-card{
+  background:var(--surface);border:1px solid var(--bd);border-radius:10px;
+  padding:14px 16px;cursor:pointer;transition:all .1s;
+  display:flex;align-items:center;justify-content:space-between;
+  border-left:3px solid;
+}
+.mob-card:hover{box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.mob-left{}
+.mob-name{font-weight:700;font-size:14px;margin-bottom:4px}
+.mob-sub{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.mob-right{text-align:right}
+.mob-trips{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--green);letter-spacing:-1px}
+.mob-label{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:48px 24px;color:var(--ink3)}
+.empty-state p{margin-top:8px;font-size:13px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){
+  .kpi-strip{grid-template-columns:repeat(4,1fr)}
+  .krow{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:768px){
+  header,.page{padding-left:16px;padding-right:16px}
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+  .krow{grid-template-columns:repeat(2,1fr)}
+  .toolbar{gap:8px}
+  #searchInput{width:160px}
+  #searchInput:focus{width:200px}
+  .table-wrap{display:none}
+  .mobile-cards{display:flex;flex-direction:column;gap:8px}
+  .dp{margin-top:12px}
+}
+@media(max-width:480px){
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+  .insight-strip .insight:nth-child(n+3){display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 16 16"><path d="M2 3h12v2H2zm0 4h8v2H2zm0 4h10v2H2z"/></svg>
+    </div>
+    <span class="brand-name">Zingbus <span class="brand-slash">/</span> Corridor Intelligence</span>
+  </div>
+  <div class="header-right">
+    <div class="date-wrap">
+      <span class="date-lbl">Date</span>
+      <input type="date" id="di" value="2026-05-01" min="2026-04-29" max="2026-05-13">
+    </div>
+    <span class="refresh-badge" id="refreshBadge">Live data</span>
+  </div>
+</header>
+
+<!-- KPI STRIP -->
+<div class="kpi-strip" id="sum"></div>
+
+<!-- INSIGHT STRIP -->
+<div class="insight-strip" id="insightStrip"></div>
+
+<!-- PAGE -->
+<div class="page">
+
+  <!-- TOOLBAR -->
+  <div class="toolbar">
+    <div class="filter-chips" id="chips">
+      <span class="chip on" data-f="all">All</span>
+      <span class="chip" data-f="strong">Strong</span>
+      <span class="chip" data-f="moderate">Moderate</span>
+      <span class="chip" data-f="thin">Thin</span>
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="searchInput" placeholder="Search corridor…" autocomplete="off" spellcheck="false">
+      <div class="ac-dropdown" id="acDropdown"></div>
+    </div>
+  </div>
+
+  <!-- SORT BAR (separated from data rows) -->
+  <div class="sort-bar" id="sortBar">
+    <div class="sort-col">Corridor</div>
+    <div class="sort-col" onclick="sort('t')" id="th-t">Live trips<span class="sa" id="sa-t">↕</span></div>
+    <div class="sort-col" onclick="sort('s')" id="th-s">Standalone<span class="sa" id="sa-s">↕</span></div>
+    <div class="sort-col" onclick="sort('c')" id="th-c">Connected<span class="sa" id="sa-c">↕</span></div>
+    <div class="sort-col" onclick="sort('conn')" id="th-conn">Connections<span class="sa" id="sa-conn">↕</span></div>
+    <div class="sort-col" onclick="sort('avg')" id="th-avg">Avg/conn<span class="sa" id="sa-avg">↕</span></div>
+    <div class="sort-col" onclick="sort('p50')" id="th-p50" data-tip="50% of users see this many trips or fewer">P50<span class="sa" id="sa-p50">↕</span></div>
+    <div class="sort-col" onclick="sort('p90')" id="th-p90" data-tip="Top 10% of connections show at least this many trips">P90<span class="sa" id="sa-p90">↕</span></div>
+    <div class="sort-col" onclick="sort('p99')" id="th-p99" data-tip="Only 1% of connections see this many trips">P99<span class="sa" id="sa-p99">↕</span></div>
+    <div class="sort-col" onclick="sort('opp')" id="th-opp" data-tip="Opportunity Score = connections × (4 − avg). Higher = high demand, low supply.">Opp<span class="sa" id="sa-opp">↕</span></div>
+  </div>
+
+  <!-- TABLE (desktop) — no thead, sort bar is separate above -->
+  <div class="table-wrap-inner">
+    <table id="tbl" style="width:100%;border-collapse:collapse">
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+
+  <!-- MOBILE CARDS -->
+  <div class="mobile-cards" id="mobileCards"></div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const DAILY_TRIPS = {"2026-04-29":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":76,"t":79},"Delhi - Nainital":{"s":0,"c":29,"t":29},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Mumbai - Goa":{"s":8,"c":8,"t":16},"Delhi - Shimla":{"s":2,"c":12,"t":14},"Pune - Nagpur":{"s":13,"c":0,"t":13},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":10,"t":10},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Bangalore":{"s":1,"c":9,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Bangalore - Chennai":{"s":8,"c":0,"t":8},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Hyderabad - Nagpur":{"s":2,"c":2,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2}},"2026-04-30":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":82,"t":85},"Delhi - Nainital":{"s":0,"c":35,"t":35},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Delhi - Shimla":{"s":2,"c":12,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Bangalore - Goa":{"s":0,"c":10,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Bangalore - Chennai":{"s":8,"c":0,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2}},"2026-05-01":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":32,"t":32},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":2,"c":12,"t":14},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":10,"t":10},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":8,"c":0,"t":8},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-02":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":84,"t":87},"Delhi - Nainital":{"s":0,"c":35,"t":35},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Delhi - Shimla":{"s":2,"c":12,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":8,"c":0,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3}},"2026-05-03":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":32,"t":32},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":8,"c":0,"t":8},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-04":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":32,"t":32},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-05":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":32,"t":32},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-06":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":32,"t":32},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-07":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":32,"t":32},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-08":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":37,"t":37},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-09":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":37,"t":37},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":13,"t":19},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-10":{"Delhi - Manali":{"s":9,"c":105,"t":114},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":37,"t":37},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":12,"t":18},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":15,"t":17},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-11":{"Delhi - Manali":{"s":9,"c":103,"t":112},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":37,"t":37},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":12,"t":18},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":13,"t":15},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-12":{"Delhi - Manali":{"s":9,"c":100,"t":109},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":37,"t":37},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":12,"t":18},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":13,"t":15},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}},"2026-05-13":{"Delhi - Manali":{"s":9,"c":100,"t":109},"Delhi - Dehradun":{"s":3,"c":86,"t":89},"Delhi - Nainital":{"s":0,"c":37,"t":37},"Delhi - Katra":{"s":2,"c":22,"t":24},"Delhi - Lucknow":{"s":6,"c":12,"t":18},"Mumbai - Goa":{"s":10,"c":8,"t":18},"Chennai - Coimbatore":{"s":2,"c":13,"t":15},"Delhi - Dharamshala":{"s":0,"c":16,"t":16},"Delhi - Shimla":{"s":3,"c":12,"t":15},"Pune - Nagpur":{"s":14,"c":0,"t":14},"Hyderabad - Bangalore":{"s":1,"c":11,"t":12},"Delhi - Amritsar":{"s":5,"c":6,"t":11},"Bangalore - Goa":{"s":0,"c":14,"t":14},"Chennai - Madurai":{"s":10,"c":0,"t":10},"Hyderabad - Chennai":{"s":0,"c":9,"t":9},"Chennai - Nagercoil":{"s":0,"c":8,"t":8},"Bangalore - Chennai":{"s":6,"c":0,"t":6},"Hyderabad - Mumbai":{"s":1,"c":7,"t":8},"Hyderabad - Visakhapatnam":{"s":0,"c":7,"t":7},"Hyderabad - Vijayawada":{"s":3,"c":3,"t":6},"Bangalore - Nagercoil":{"s":0,"c":6,"t":6},"Hyderabad - Tirupati":{"s":0,"c":5,"t":5},"Delhi - Varanasi":{"s":2,"c":2,"t":4},"Bangalore - Madurai":{"s":0,"c":4,"t":4},"Vijayawada - Visakhapatnam":{"s":2,"c":2,"t":4},"Delhi - Kanpur":{"s":2,"c":2,"t":4},"Delhi - Indore":{"s":4,"c":0,"t":4},"Hyderabad - Nellore":{"s":2,"c":2,"t":4},"Pune - Bangalore":{"s":3,"c":1,"t":4},"Delhi - Gorakhpur":{"s":1,"c":2,"t":3},"Chennai - Thiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Srikakulam":{"s":0,"c":2,"t":2},"Delhi - Azamgarh":{"s":2,"c":0,"t":2},"Chennai - Thanjavur":{"s":2,"c":0,"t":2},"Chennai - Vijayawada":{"s":2,"c":0,"t":2},"Bangalore - Vijayawada":{"s":2,"c":0,"t":2},"Delhi - Udaipur":{"s":2,"c":0,"t":2},"Bangalore - Coimbatore":{"s":0,"c":2,"t":2},"Chennai - Tiruchendur":{"s":2,"c":0,"t":2},"Hyderabad - Nagpur":{"s":2,"c":0,"t":2},"Pune - Indore":{"s":0,"c":2,"t":2}}};
+
+const META = [
+  {name:"Delhi - Manali",       conn:430, avg:13.1, p50:19, p90:20, p99:20, max:23},
+  {name:"Delhi - Dehradun",     conn:421, avg:5.2,  p50:3,  p90:19, p99:19, max:20},
+  {name:"Hyderabad - Vijayawada",conn:717,avg:1.1,  p50:1,  p90:1,  p99:3,  max:3},
+  {name:"Hyderabad - Visakhapatnam",conn:676,avg:2.6,p50:3, p90:3,  p99:3,  max:6},
+  {name:"Delhi - Katra",        conn:572, avg:3.6,  p50:5,  p90:5,  p99:5,  max:9},
+  {name:"Delhi - Dharamshala",  conn:528, avg:2.8,  p50:3,  p90:3,  p99:3,  max:4},
+  {name:"Chennai - Nagercoil",  conn:467, avg:1.3,  p50:1,  p90:2,  p99:2,  max:3},
+  {name:"Hyderabad - Bangalore",conn:421, avg:2.8,  p50:3,  p90:5,  p99:7,  max:8},
+  {name:"Delhi - Shimla",       conn:399, avg:2.3,  p50:2,  p90:3,  p99:3,  max:3},
+  {name:"Hyderabad - Tirupati", conn:341, avg:1.8,  p50:2,  p90:2,  p99:2,  max:2},
+  {name:"Hyderabad - Srikakulam",conn:323,avg:1.0,  p50:1,  p90:1,  p99:1,  max:2},
+  {name:"Mumbai - Goa",         conn:313, avg:4.8,  p50:5,  p90:7,  p99:8,  max:10},
+  {name:"Delhi - Amritsar",     conn:311, avg:4.6,  p50:5,  p90:5,  p99:5,  max:5},
+  {name:"Delhi - Varanasi",     conn:287, avg:1.4,  p50:1,  p90:2,  p99:2,  max:2},
+  {name:"Hyderabad - Chennai",  conn:273, avg:2.7,  p50:3,  p90:3,  p99:4,  max:5},
+  {name:"Delhi - Lucknow",      conn:254, avg:3.4,  p50:1,  p90:8,  p99:10, max:10},
+  {name:"Pune - Nagpur",        conn:243, avg:5.1,  p50:7,  p90:7,  p99:7,  max:7},
+  {name:"Delhi - Nainital",     conn:234, avg:2.8,  p50:1,  p90:5,  p99:7,  max:7},
+  {name:"Hyderabad - Nellore",  conn:232, avg:3.3,  p50:4,  p90:5,  p99:7,  max:7},
+  {name:"Chennai - Coimbatore", conn:195, avg:5.2,  p50:7,  p90:7,  p99:8,  max:8},
+  {name:"Chennai - Madurai",    conn:176, avg:4.2,  p50:2,  p90:9,  p99:9,  max:9},
+  {name:"Delhi - Gorakhpur",    conn:148, avg:1.6,  p50:1,  p90:2,  p99:2,  max:2},
+  {name:"Pune - Bangalore",     conn:134, avg:2.0,  p50:2,  p90:2,  p99:2,  max:2},
+  {name:"Delhi - Kanpur",       conn:130, avg:2.7,  p50:1,  p90:5,  p99:5,  max:5},
+  {name:"Bangalore - Vijayawada",conn:128,avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Bangalore - Madurai",  conn:119, avg:2.4,  p50:3,  p90:3,  p99:4,  max:5},
+  {name:"Delhi - Indore",       conn:108, avg:1.5,  p50:1,  p90:2,  p99:2,  max:2},
+  {name:"Delhi - Azamgarh",     conn:106, avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Delhi - Jibhi",        conn:110, avg:2.1,  p50:2,  p90:3,  p99:3,  max:3},
+  {name:"Vijayawada - Visakhapatnam",conn:104,avg:3.6,p50:3,p90:6,  p99:6,  max:6},
+  {name:"Bangalore - Goa",      conn:100, avg:1.8,  p50:2,  p90:2,  p99:2,  max:3},
+  {name:"Chennai - Tiruchendur",conn:91,  avg:2.0,  p50:2,  p90:2,  p99:2,  max:2},
+  {name:"Delhi - Udaipur",      conn:78,  avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Hyderabad - Mumbai",   conn:69,  avg:2.0,  p50:2,  p90:3,  p99:3,  max:3},
+  {name:"Chennai - Thanjavur",  conn:64,  avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Hyderabad - Nagpur",   conn:62,  avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Bangalore - Nagercoil",conn:60,  avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Pune - Indore",        conn:55,  avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Bangalore - Chennai",  conn:34,  avg:3.1,  p50:4,  p90:4,  p99:5,  max:5},
+  {name:"Bangalore - Coimbatore",conn:25, avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+  {name:"Chennai - Vijayawada", conn:20,  avg:1.0,  p50:1,  p90:1,  p99:1,  max:1},
+];
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function h(avg){
+  if(avg>=4)return{l:'Strong',c:'hs',col:'#156940',bg:'#E6F5ED',strip:'#4CAF7D'};
+  if(avg>=2)return{l:'Moderate',c:'hm',col:'#7B4200',bg:'#FEF0DC',strip:'#F59E0B'};
+  return{l:'Thin',c:'ht',col:'#7A1515',bg:'#FDEAEA',strip:'#EF4444'};
+}
+function fmt(d){return new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}
+function td(name,date){return(DAILY_TRIPS[date]||{})[name]||null}
+function prevDate(date){
+  const dates=Object.keys(DAILY_TRIPS).sort();
+  const i=dates.indexOf(date);
+  return i>0?dates[i-1]:null;
+}
+function pct(a,b){if(!b||b===0)return null;return Math.round((a-b)/b*100)}
+function oppScore(m){return Math.round(m.conn*Math.max(0,4-m.avg))}
+function movAvg(arr,n){
+  return arr.map((_,i)=>{
+    const s=Math.max(0,i-n+1),slice=arr.slice(s,i+1);
+    return Math.round(slice.reduce((a,b)=>a+b,0)/slice.length*10)/10;
+  });
+}
+function isWeekend(dateStr){const d=new Date(dateStr+'T00:00:00');return d.getDay()===0||d.getDay()===6}
+
+// ── STATE ─────────────────────────────────────────────────────────────────
+let selDate='2026-05-01', selRow=null, filterMode='all', searchQ='', sk='t', sd=-1, tChart=null;
+
+function getRow(m){
+  const d=td(m.name,selDate)||{s:0,c:0,t:0};
+  const prev=prevDate(selDate);
+  const pd=prev?td(m.name,prev)||{t:0}:{t:0};
+  const dp=prev?td(m.name,prev)||{c:0}:{c:0};
+  return{
+    ...m,
+    s:d.s, c:d.c, t:d.t,
+    tDelta:pct(d.t,pd.t),
+    cDelta:pct(d.c,dp.c),
+    opp:oppScore(m)
+  };
+}
+
+function getFilteredRows(){
+  return META.map(m=>getRow(m))
+    .filter(r=>r.t>0)
+    .filter(r=>{
+      if(filterMode==='strong') return r.avg>=4;
+      if(filterMode==='moderate') return r.avg>=2&&r.avg<4;
+      if(filterMode==='thin') return r.avg<2;
+      return true;
+    })
+    .filter(r=>!searchQ||r.name.toLowerCase().includes(searchQ.toLowerCase()));
+}
+
+// ── KPI STRIP ─────────────────────────────────────────────────────────────
+function renderSum(){
+  const rows=META.map(m=>getRow(m)).filter(r=>r.t>0);
+  const tot=rows.reduce((a,r)=>a+r.t,0);
+  const totS=rows.reduce((a,r)=>a+r.s,0);
+  const totC=rows.reduce((a,r)=>a+r.c,0);
+  const conn=rows.reduce((a,r)=>a+r.conn,0);
+  const avg=(rows.reduce((a,r)=>a+r.avg,0)/rows.length).toFixed(1);
+  const p50s=rows.map(r=>r.p50).sort((a,b)=>a-b);
+  const p90s=rows.map(r=>r.p90).sort((a,b)=>a-b);
+  const gP50=p50s[Math.floor(p50s.length/2)]||0;
+  const gP90=p90s[Math.floor(p90s.length*.9)]||0;
+  const topCorr=rows.sort((a,b)=>b.t-a.t)[0];
+  const topPct=topCorr?Math.round(topCorr.t/tot*100):0;
+  const connPct=tot>0?Math.round(totC/tot*100):0;
+  document.getElementById('sum').innerHTML=`
+    <div class="ksc"><div class="ksl">Active corridors</div><div class="ksv g">${rows.filter(r=>r.t>0).length}</div><div class="kss">${fmt(selDate)}</div></div>
+    <div class="ksc"><div class="ksl">Live trips</div><div class="ksv">${tot}</div><div class="kss"><b>${totS}</b> standalone · <b>${totC}</b> connected</div></div>
+    <div class="ksc"><div class="ksl">Connections</div><div class="ksv">${conn.toLocaleString()}</div><div class="kss">unique from→to pairs</div></div>
+    <div class="ksc"><div class="ksl">Avg trips/conn</div><div class="ksv">${avg}</div><div class="kss">across all corridors</div></div>
+    <div class="ksc"><div class="ksl">P50 / P90</div><div class="ksv">${gP50} <span style="color:var(--ink3);font-size:15px">/ ${gP90}</span></div><div class="kss">median percentiles</div></div>
+    <div class="ksc"><div class="ksl">Connected %</div><div class="ksv">${connPct}<span style="font-size:14px">%</span></div><div class="kss">of live trips</div></div>
+    <div class="ksc"><div class="ksl">Top corridor</div><div class="ksv g">${topPct}%</div><div class="kss"><b>${topCorr?topCorr.name.split(' - ').map(p=>p.split(' ')[0]).join('–'):''}</b> of total</div></div>
+  `;
+}
+
+// ── INSIGHT STRIP ─────────────────────────────────────────────────────────
+function renderInsights(){
+  const rows=META.map(m=>getRow(m)).filter(r=>r.t>0);
+  const tot=rows.reduce((a,r)=>a+r.t,0);
+  const prev=prevDate(selDate);
+
+  // top corridor
+  const top=[...rows].sort((a,b)=>b.t-a.t)[0];
+  const topPct=top?Math.round(top.t/tot*100):0;
+
+  // thin corridors
+  const thin=rows.filter(r=>r.avg<2).length;
+
+  // biggest drop vs yesterday
+  let maxDrop=null,maxDropRow=null,maxGrow=null,maxGrowRow=null;
+  if(prev){
+    rows.forEach(r=>{
+      if(r.tDelta!==null){
+        if(maxDrop===null||r.tDelta<maxDrop){maxDrop=r.tDelta;maxDropRow=r;}
+        if(maxGrow===null||r.tDelta>maxGrow){maxGrow=r.tDelta;maxGrowRow=r;}
+      }
+    });
+  }
+
+  // biggest opp
+  const topOpp=[...rows].sort((a,b)=>b.opp-a.opp)[0];
+
+  const insights=[];
+  if(top) insights.push({icon:'🔥',label:'Top corridor',val:`${top.name} — ${topPct}% of all trips`,fn:()=>pick(top.name)});
+  if(thin>0) insights.push({icon:'⚠️',label:'Supply constrained',val:`${thin} corridor${thin>1?'s':''} with avg < 2 trips`,fn:()=>{setFilter('thin')}});
+  if(maxDropRow&&maxDrop<-5) insights.push({icon:'📉',label:'Biggest drop',val:`${maxDropRow.name} ${maxDrop}% vs yesterday`,cls:'dn',fn:()=>pick(maxDropRow.name)});
+  if(maxGrowRow&&maxGrow>5) insights.push({icon:'📈',label:'Biggest growth',val:`${maxGrowRow.name} +${maxGrow}% vs yesterday`,cls:'up',fn:()=>pick(maxGrowRow.name)});
+  if(topOpp) insights.push({icon:'💡',label:'Top opportunity',val:`${topOpp.name} — score ${topOpp.opp}`,fn:()=>{pick(topOpp.name);}});
+
+  document.getElementById('insightStrip').innerHTML=insights.map(ins=>`
+    <div class="insight" onclick="(${ins.fn.toString()})()">
+      <span class="ins-icon">${ins.icon}</span>
+      <span class="ins-label">${ins.label}:</span>
+      <span class="ins-val ${ins.cls||''}">${ins.val}</span>
+    </div>`).join('');
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────────────
+function deltaHtml(pct){
+  if(pct===null||pct===undefined) return '';
+  if(pct===0) return `<span class="delta nc">0%</span>`;
+  const cls=pct>0?'up':'dn';
+  const arrow=pct>0?'↑':'↓';
+  return `<span class="delta ${cls}">${arrow}${Math.abs(pct)}%</span>`;
+}
+
+function oppHtml(score){
+  if(score<=0) return `<span class="opp" style="background:var(--green-lt);color:var(--green);font-size:9px;letter-spacing:.3px;text-transform:uppercase;font-family:var(--sans)" data-tip="Strong supply — focus on yield, not more trips">Optimised</span>`;
+  if(score>=1000) return `<span class="opp opp-hi" data-tip="High demand, low supply — prime candidate for adding trips">${score.toLocaleString()}</span>`;
+  if(score>=300) return `<span class="opp opp-md">${score.toLocaleString()}</span>`;
+  return `<span class="opp opp-lo">${score.toLocaleString()}</span>`;
+}
+
+function sort(k){
+  if(sk===k) sd*=-1; else{sk=k;sd=-1;}
+  renderTable();
+}
+
+function renderTable(){
+  // Sync sort bar indicators
+  ['t','s','c','conn','avg','p50','p90','p99','opp'].forEach(id=>{
+    const el=document.getElementById('th-'+id);
+    if(!el) return;
+    el.classList.toggle('sorted', id===sk);
+    const sa=document.getElementById('sa-'+id);
+    if(sa) sa.textContent = id===sk ? (sd===-1?' ↓':' ↑') : '↕';
+  });
+
+  const rows=getFilteredRows().sort((a,b)=>sd*(a[sk]-b[sk]));
+
+  if(!rows.length){
+    document.getElementById('tb').innerHTML=`<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--ink3);font-size:13px">No corridors match this filter.</td></tr>`;
+    renderMobileCards(rows);
+    return;
+  }
+
+  const htmlRows = rows.map(r=>{
+    const hh=h(r.avg);
+    const sel=selRow===r.name?'sel':'';
+    return `<tr class="${sel}" data-name="${r.name.replace(/"/g,'&quot;')}" onclick="pick(this)">
+      <td><div class="row-name-wrap">
+        <div class="health-strip" style="background:${hh.strip}"></div>
+        <div class="rn">${r.name}<span class="sel-arrow">▸</span></div>
+      </div></td>
+      <td><span class="mn">${r.t}</span>${deltaHtml(r.tDelta)}</td>
+      <td><span class="mnd">${r.s}</span></td>
+      <td><span class="mnd">${r.c}</span>${deltaHtml(r.cDelta)}</td>
+      <td><span class="mn">${r.conn.toLocaleString()}</span></td>
+      <td><span class="htag ${hh.c}">${hh.l}</span>&nbsp;<span class="mn">${r.avg.toFixed(1)}</span></td>
+      <td><span class="mn">${r.p50}</span></td>
+      <td><span class="mn">${r.p90}</span></td>
+      <td><span class="mn">${r.p99}</span></td>
+      <td>${oppHtml(r.opp)}</td>
+    </tr>`;
+  });
+
+  if(selRow){
+    const idx=rows.findIndex(r=>r.name===selRow);
+    if(idx>=0){
+      htmlRows.splice(idx+1,0,
+        `<tr class="detail-row open" id="detail-expansion-row">
+          <td colspan="10"><div><div class="dp" id="dp"></div></div></td>
+        </tr>`
+      );
+    }
+  }
+
+  document.getElementById('tb').innerHTML=htmlRows.join('');
+  if(selRow && document.getElementById('dp')) renderDetailContent();
+  renderMobileCards(rows);
+}
+
+function renderMobileCards(rows){
+  document.getElementById('mobileCards').innerHTML=rows.map(r=>{
+    const hh=h(r.avg);
+    return `<div class="mob-card" style="border-left-color:${hh.strip}" onclick="pickByName('${r.name.replace(/'/g,"\\'")}')">
+      <div class="mob-left">
+        <div class="mob-name">${r.name}</div>
+        <div class="mob-sub"><span class="htag ${hh.c}">${hh.l}</span><span>avg ${r.avg.toFixed(1)}/conn</span></div>
+      </div>
+      <div class="mob-right">
+        <div class="mob-trips">${r.t}</div>
+        <div class="mob-label">live trips</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── AUTOCOMPLETE ──────────────────────────────────────────────────────────
+let acFocused=-1;
+
+function buildAcItems(q){
+  const allRows=META.map(m=>getRow(m)).filter(r=>r.t>0);
+  const filtered=q
+    ? allRows.filter(r=>r.name.toLowerCase().includes(q.toLowerCase()))
+    : allRows.sort((a,b)=>b.t-a.t);
+  return filtered.slice(0,10);
+}
+
+function highlight(name,q){
+  if(!q) return name;
+  const i=name.toLowerCase().indexOf(q.toLowerCase());
+  if(i<0) return name;
+  return name.slice(0,i)+'<mark>'+name.slice(i,i+q.length)+'</mark>'+name.slice(i+q.length);
+}
+
+function renderAc(){
+  const q=document.getElementById('searchInput').value.trim();
+  const dd=document.getElementById('acDropdown');
+  const items=buildAcItems(q);
+  acFocused=-1;
+  if(!items.length){
+    dd.innerHTML=`<div class="ac-empty">No corridors found</div>`;
+    dd.classList.add('open');
+    return;
+  }
+  dd.innerHTML=items.map((r,i)=>{
+    const hh=h(r.avg);
+    return `<div class="ac-item" data-idx="${i}" data-name="${r.name.replace(/"/g,'&quot;')}" onmousedown="acSelect('${r.name.replace(/'/g,"\\'")}')">
+      <span class="ac-item-name">${highlight(r.name,q)}</span>
+      <span class="ac-item-tag htag ${hh.c}">${hh.l}</span>
+      <span class="mnd" style="font-size:11px;min-width:28px;text-align:right">${r.t}t</span>
+    </div>`;
+  }).join('');
+  dd.classList.add('open');
+}
+
+function acSelect(name){
+  document.getElementById('searchInput').value=name;
+  searchQ=name;
+  document.getElementById('acDropdown').classList.remove('open');
+  selRow=null;
+  renderTable();
+  // auto-open detail for selected corridor
+  pickByName(name);
+}
+
+function closeAc(){
+  setTimeout(()=>document.getElementById('acDropdown').classList.remove('open'),150);
+}
+
+document.getElementById('searchInput').addEventListener('input',e=>{
+  searchQ=e.target.value.trim();
+  selRow=null;
+  renderTable();
+  renderAc();
+});
+document.getElementById('searchInput').addEventListener('focus',()=>renderAc());
+document.getElementById('searchInput').addEventListener('blur',closeAc);
+document.getElementById('searchInput').addEventListener('keydown',e=>{
+  const dd=document.getElementById('acDropdown');
+  const items=dd.querySelectorAll('.ac-item');
+  if(e.key==='ArrowDown'){e.preventDefault();acFocused=Math.min(acFocused+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('focused',i===acFocused));}
+  else if(e.key==='ArrowUp'){e.preventDefault();acFocused=Math.max(acFocused-1,0);items.forEach((el,i)=>el.classList.toggle('focused',i===acFocused));}
+  else if(e.key==='Enter'&&acFocused>=0){items[acFocused]?.dispatchEvent(new MouseEvent('mousedown'));}
+  else if(e.key==='Escape'){dd.classList.remove('open');document.getElementById('searchInput').blur();}
+});
+
+
+// ── FILTER / SEARCH ───────────────────────────────────────────────────────
+function setFilter(mode){
+  filterMode=mode;
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.className='chip';
+    const f=c.dataset.f;
+    if(f===mode){
+      if(mode==='all')c.classList.add('on');
+      else if(mode==='strong')c.classList.add('on-s');
+      else if(mode==='moderate')c.classList.add('on-m');
+      else if(mode==='thin')c.classList.add('on-t');
+    }
+  });
+  selRow=null;
+  renderTable();
+}
+
+document.getElementById('chips').addEventListener('click',e=>{
+  const chip=e.target.closest('.chip');
+  if(chip) setFilter(chip.dataset.f);
+});
+
+// ── DETAIL PANEL ──────────────────────────────────────────────────────────
+function pick(trElOrName){
+  const name = (typeof trElOrName==='string') ? trElOrName : trElOrName.dataset.name;
+  if(selRow===name){selRow=null;renderTable();return;}
+  selRow=name;
+  renderTable();
+  setTimeout(()=>{
+    // Scroll to the selected row so its name is visible above the expansion
+    const selTr = document.querySelector('tr.sel');
+    if(selTr) selTr.scrollIntoView({behavior:'smooth', block:'nearest'});
+  },80);
+}
+
+function pickByName(name){pick(name);}
+
+function renderDetailContent(){
+  const dp=document.getElementById('dp');
+  if(!dp) return;
+  const m=META.find(x=>x.name===selRow); if(!m) return;
+  const d=td(m.name,selDate)||{s:0,c:0,t:0};
+  const hh=h(m.avg);
+  const opp=oppScore(m);
+  const dates=Object.keys(DAILY_TRIPS).sort();
+  const labels=dates.map(dd=>{const dt=new Date(dd+'T00:00:00');return dt.getDate()+' '+dt.toLocaleString('en',{month:'short'});});
+  const sa=dates.map(dd=>(DAILY_TRIPS[dd]||{})[m.name]?.s||0);
+  const sc=dates.map(dd=>(DAILY_TRIPS[dd]||{})[m.name]?.c||0);
+  const totals=sa.map((v,i)=>v+sc[i]);
+  const ma7=movAvg(totals,7);
+  const wkndBg=dates.map(dd=>isWeekend(dd)?'rgba(245,158,11,.06)':'rgba(0,0,0,0)');
+
+  // Action recommendation
+  let actionTitle,actionBody,actionIcon;
+  if(hh.c==='hs'){
+    actionIcon='💰';
+    actionTitle='Focus on pricing and yield optimization';
+    actionBody=`This corridor has strong supply depth. Consider dynamic pricing on high-demand pairs (P90 shows ${m.p90} trips). Explore fare ceiling opportunities during peak windows.`;
+  } else if(hh.c==='hm'){
+    actionIcon='📦';
+    actionTitle='Add trips for high-demand connections (P90 zone)';
+    actionBody=`P50 is only ${m.p50} trips but P90 reaches ${m.p90}. The top 10% of connections are well-served — identify which city pairs drive this and add 1–2 trips to lift the median above 3.`;
+  } else {
+    actionIcon='🚌';
+    actionTitle='Add 2–3 trips to improve reliability';
+    actionBody=`Avg ${m.avg.toFixed(1)} trips/conn means most users see only 1 option. A single cancellation leaves users stranded. Adding trips reduces churn risk and improves search-to-book conversion.`;
+  }
+
+  dp.innerHTML=`
+  <div class="dph">
+    <div class="dp-left">
+      <div class="dp-hstrip" style="background:${hh.strip}"></div>
+      <div>
+        <div class="dpt">${m.name}</div>
+        <div class="dps"><span>${fmt(selDate)}</span><span class="htag ${hh.c}">${hh.l}</span><span style="color:var(--ink3)">Opp score ${opp}</span></div>
+      </div>
+    </div>
+    <button class="dcl" onclick="pickByName('${m.name.replace(/'/g,"\\'")}')">✕ Close</button>
+  </div>
+  <div class="dpb">
+    <div class="krow">
+      <div class="kpi"><div class="kl">Total live trips</div><div class="kv g">${d.t}</div><div class="ks">${d.s} standalone + ${d.c} connected</div></div>
+      <div class="kpi"><div class="kl">Connections</div><div class="kv">${m.conn.toLocaleString()}</div><div class="ks">unique from→to pairs</div></div>
+      <div class="kpi"><div class="kl">Avg trips/conn</div><div class="kv">${m.avg.toFixed(1)}</div><div class="ks">trips shown per search</div></div>
+      <div class="kpi" data-tip="50% of users searching this corridor see this many trips or fewer"><div class="kl">P50</div><div class="kv">${m.p50}</div><div class="ks">median user</div></div>
+      <div class="kpi" data-tip="Top 10% of connections on this corridor show at least this many trips"><div class="kl">P90</div><div class="kv">${m.p90}</div><div class="ks">90th percentile</div></div>
+      <div class="kpi" data-tip="Only 1% of connections see this many trips"><div class="kl">P99</div><div class="kv">${m.p99}</div><div class="ks">99th percentile</div></div>
+      <div class="kpi"><div class="kl">Max trips</div><div class="kv">${m.max}</div><div class="ks">busiest pair</div></div>
+    </div>
+
+    <div>
+      <div class="chart-section-label">Live trips trend — Apr 29 to May 13 <span style="font-weight:400;color:var(--ink3);margin-left:8px">Shaded = weekends · Line = 7-day avg</span></div>
+      <div class="ch"><canvas id="tc" role="img" aria-label="Trip trend for ${m.name}"></canvas></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="action-box" style="border-color:${hh.strip};background:${hh.bg}">
+        <span class="action-icon">${actionIcon}</span>
+        <div>
+          <div class="action-title" style="color:${hh.col}">${actionTitle}</div>
+          <div class="action-body">${actionBody}</div>
+        </div>
+      </div>
+      <div class="action-box" style="border-color:#1347A0;background:#EEF3FD">
+        <span class="action-icon">📊</span>
+        <div>
+          <div class="action-title" style="color:#1347A0">Opportunity score: ${opp}</div>
+          <div class="action-body">Score = connections (${m.conn}) × (4 − avg ${m.avg.toFixed(1)}). ${opp>=1000?'High priority — strong demand but thin supply.':opp>=300?'Medium opportunity — targeted improvements will help.':'Lower priority relative to other corridors.'}</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  setTimeout(()=>{
+    const c=document.getElementById('tc');if(!c)return;
+    if(tChart){tChart.destroy();tChart=null;}
+    tChart=new Chart(c,{
+      type:'bar',
+      data:{labels,datasets:[
+        {type:'bar',label:'Standalone',data:sa,backgroundColor:'#156940',borderRadius:2,stack:'t',order:2},
+        {type:'bar',label:'Connected (cab+core)',data:sc,backgroundColor:'#7EC8A4',borderRadius:2,stack:'t',order:2},
+        {type:'line',label:'7-day avg',data:ma7,borderColor:'#F59E0B',borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.4,fill:false,order:1,borderDash:[],yAxisID:'y'}
+      ]},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{
+          legend:{display:true,position:'top',align:'start',labels:{boxWidth:10,boxHeight:10,borderRadius:2,font:{family:"'Plus Jakarta Sans',sans-serif",size:11},color:'#5A5850',padding:14,
+            generateLabels:chart=>chart.data.datasets.map((ds,i)=>({
+              text:ds.label,fillStyle:ds.type==='line'?'transparent':ds.backgroundColor,
+              strokeStyle:ds.type==='line'?ds.borderColor:ds.backgroundColor,
+              lineWidth:ds.type==='line'?2:0,hidden:false,datasetIndex:i,
+              pointStyle:ds.type==='line'?'line':'rect'
+            }))
+          }},
+          tooltip:{
+            mode:'index',backgroundColor:'#111008',borderColor:'rgba(255,255,255,.1)',borderWidth:1,
+            padding:10,cornerRadius:8,
+            titleFont:{family:"'Plus Jakarta Sans',sans-serif",size:12,weight:'700'},
+            bodyFont:{family:"'IBM Plex Mono',monospace",size:11},
+            callbacks:{afterBody:items=>{
+              const bars=items.filter(i=>i.dataset.type!=='line');
+              const tot=bars.reduce((s,i)=>s+i.raw,0);
+              return['─────────',`Total: ${tot}`];
+            }}
+          }
+        },
+        scales:{
+          x:{stacked:true,grid:{display:false},ticks:{color:'#A8A69E',font:{family:"'IBM Plex Mono',monospace",size:10},maxRotation:40},
+            backgroundColor:wkndBg},
+          y:{stacked:true,grid:{color:'rgba(0,0,0,.04)'},ticks:{color:'#A8A69E',font:{family:"'IBM Plex Mono',monospace",size:11}},
+            title:{display:true,text:'Live trips',color:'#A8A69E',font:{size:11}}}
+        }
+      }
+    });
+    // shade weekends via plugin
+    const wkndPlugin={
+      id:'wknd',
+      beforeDraw(chart){
+        const {ctx,chartArea:{left,right,top,bottom},scales:{x}}=chart;
+        if(!x)return;
+        dates.forEach((dd,i)=>{
+          if(!isWeekend(dd))return;
+          const xMin=x.getPixelForValue(i-.5);
+          const xMax=x.getPixelForValue(i+.5);
+          ctx.save();ctx.fillStyle='rgba(245,158,11,.05)';
+          ctx.fillRect(xMin,top,xMax-xMin,bottom-top);ctx.restore();
+        });
+      }
+    };
+    tChart.options.plugins.wknd=wkndPlugin;
+    Chart.register(wkndPlugin);
+    tChart.update();
+  },50);
+}
+
+// ── EVENT WIRING ──────────────────────────────────────────────────────────
+document.getElementById('di').addEventListener('change',e=>{
+  selDate=e.target.value;selRow=null;
+  renderAll();
+});
+
+function renderAll(){renderSum();renderInsights();renderTable();}
+renderAll();
+</script>
+</body>
+</html>
